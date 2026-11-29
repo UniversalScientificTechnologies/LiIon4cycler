@@ -29,7 +29,8 @@ Usage:
   ./rint.py --cycler 9BFD --cells ,,A7,   several cyclers: select one; only ch2 has an ID
   ./rint.py --pulses 6 --settle 20        more pulses, longer settle
   ./rint.py --channels 2,3                test only ch2 and ch3
-Channels without a cell (OCV < 2000 mV) are skipped.
+Channels without a cell (gauge not responding, or OCV < 2000 mV) are skipped; a channel whose gauge
+stops responding during the test is dropped (its load OFF), the others continue.
 """
 import argparse
 import csv
@@ -85,9 +86,14 @@ def run(bus, args):
         return d
 
     res = {}
+    failed = {}                                 # ch -> error text; its load is OFF, no further pulses
     try:
         for ch in chans:                        # 1. OCV at rest
-            d = read(ch, "OCV", False)
+            try:
+                d = read(ch, "OCV", False)
+            except OSError as e:                # the gauge is powered by the cell: no cell = no answer
+                print(f"  ch{ch}: gauge not responding ({e}) - no cell in the slot? skipped")
+                continue
             if d["U_mV"] < NO_CELL_MV:
                 print(f"  ch{ch}: no cell ({d['U_mV']} mV), skipped")
                 continue
@@ -100,6 +106,11 @@ def run(bus, args):
             print("No cell found.")
             return 1
         tested = list(res)
+
+        def fail(ch, phase, e):
+            loads.set(ch, False)
+            failed[ch] = f"read error in {phase}: {e}"
+            print(f"  ch{ch}: {failed[ch]} - load OFF, channel dropped")
         print(f"Cycler {args.serial}: testing " + ", ".join(f"ch{ch} {ids[ch] or '-'}" for ch in tested)
               + f"; {args.settle:g} s settle + {args.pulses} x ({args.off:g} s OFF + {args.on:g} s ON)")
 
@@ -109,14 +120,22 @@ def run(bus, args):
 
         for n in range(args.pulses):            # 3. pulses
             t_off, on = {}, {}
-            for ch in tested:
-                d = read(ch, f"ON{n + 1}", True)
+            for ch in [c for c in tested if c not in failed]:
+                try:
+                    d = read(ch, f"ON{n + 1}", True)
+                except OSError as e:
+                    fail(ch, f"ON{n + 1}", e)
+                    continue
                 on[ch] = d
                 loads.set(ch, False)
                 t_off[ch] = time.time()
-            for ch in tested:
+            for ch in [c for c in tested if c in t_off]:
                 time.sleep(max(0.0, t_off[ch] + args.off - time.time()))
-                d = read(ch, f"OFF{n + 1}", False)
+                try:
+                    d = read(ch, f"OFF{n + 1}", False)
+                except OSError as e:
+                    fail(ch, f"OFF{n + 1}", e)
+                    continue
                 loads.set(ch, True)
                 i_off = d["I_mA"] if d["I_inst"] else 0
                 di = i_off - on[ch]["I_mA"]
@@ -130,7 +149,10 @@ def run(bus, args):
                 else:
                     print(f"  ch{ch}: pulse {n + 1}: current step only {di} mA, no R")
             print(f"  pulse {n + 1}/{args.pulses}: " + "  ".join(
-                f"ch{ch} {res[ch]['R'][-1] if res[ch]['R'] else '-'} mOhm" for ch in tested))
+                f"ch{ch} {res[ch]['R'][-1] if res[ch]['R'] else '-'} mOhm" for ch in tested if ch not in failed))
+            if all(ch in failed for ch in tested):
+                print("All channels dropped.")
+                break
             if n < args.pulses - 1:
                 time.sleep(args.on)
     finally:
@@ -145,6 +167,8 @@ def run(bus, args):
             pass
         logf.close()
 
+    for ch, msg in failed.items():
+        res[ch]["note"] = "; ".join(x for x in (res[ch]["note"], msg) if x)
     rows = []
     print(f"\nResults ({RESULTS_FILE}, log {logname}):")
     for ch, a in res.items():
