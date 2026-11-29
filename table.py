@@ -145,7 +145,8 @@ def r_median(ps, volts=VOLTS):
 
 def read_log(name, cache):
     if name not in cache:
-        cache[name] = pd.read_csv(name, usecols=LOG_COLS) if os.path.exists(name) else None
+        path = rp.log_path(name)
+        cache[name] = pd.read_csv(path, usecols=LOG_COLS) if os.path.exists(path) else None
     return cache[name]
 
 

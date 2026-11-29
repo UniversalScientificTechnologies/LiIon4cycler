@@ -34,7 +34,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 
-RESULTS_FILE = "results.csv"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")   # logs, results.csv
+RESULTS_FILE = os.path.join(DATA_DIR, "results.csv")
 PLACEMENT_FILE = "placement.csv"   # cell placement per run (fills an empty cell_id of results.csv)
 PLACEMENT_WINDOW_MIN = 60
 OUT_DIR = "reports"
@@ -99,6 +100,12 @@ def hours(h):
 
 
 # ------------------------------------------------------------------ input ---
+def log_path(name):
+    """A log named in results.csv (bare file name) or given on the command line: as given if it
+    exists, else in DATA_DIR."""
+    return name if os.path.exists(name) else os.path.join(DATA_DIR, os.path.basename(name))
+
+
 def load_results(path):
     with open(path, newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -249,12 +256,12 @@ def attach_logs(runs):
     for r in runs:
         by_log.setdefault(r["log"], []).append(r)
     for name, rs in by_log.items():
-        if not os.path.exists(name):
+        if not os.path.exists(log_path(name)):
             print(f"  WARNING: log {name} not found, protocol without log details")
             for r in rs:
                 r["a"] = None
             continue
-        df = pd.read_csv(name, usecols=LOG_COLS)
+        df = pd.read_csv(log_path(name), usecols=LOG_COLS)
         for r in rs:
             r["a"] = analyse(df, r["ch"])
 

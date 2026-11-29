@@ -25,7 +25,7 @@ def read_raw(bus, ch):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-i", "--interval", type=float, default=POLL_S, help=f"period [s] (default {POLL_S})")
-    ap.add_argument("--log", action="store_true", help="write monitor_YYYYmmdd_HHMMSS.csv")
+    ap.add_argument("--log", action="store_true", help="write data/monitor_SERIAL_YYYYmmdd_HHMMSS.csv")
     ap.add_argument("--restore", action="store_true", help="switch chargers back ON on exit")
     hw.add_cycler_arg(ap)
     args = ap.parse_args()
@@ -38,7 +38,7 @@ def main():
     log = writer = None
     if args.log:
         name = datetime.now().strftime(f"monitor_{serial}_%Y%m%d_%H%M%S.csv")
-        log = open(name, "w", newline="")
+        log = open(hw.data_path(name), "w", newline="")
         writer = csv.writer(log)
         writer.writerow(["time", "ch", "U_mV", "I_mA", "T_C", "SoC_%", "RemCap_mAh", "FullCap_mAh", "cal"])
         print(f"logging to {name}")

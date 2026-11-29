@@ -39,6 +39,7 @@ Sequence (each cell independently, runs once):
   The script ends when all cells are DONE (chargers OFF, loads OFF).
 
 Logs:
+  (all in data/, except calibration.csv)
   cycling_SERIAL_YYYYmmdd_HHMMSS.csv  every sample of every cell (SERIAL = CP2112 serial = cycler)
   calibration.csv              voltage/current calibration per cycler (CP2112 serial) and channel;
                                without an entry the gauge values are used as they are.  Log and
@@ -111,7 +112,7 @@ CE_TOGGLE_S = 1.0       # /CE held high this long for the restart
 MAX_CHARGE_RESTARTS = 4 # restarts per charge phase; the BQ24103 precharge timer is fixed ~30 min
                         # (24-36 min, not set by C3), 33 mA precharge from ~2.75 V needs more
 MAX_I2C_ERRORS = 5      # consecutive failed readouts of one cell -> abort
-RESULTS_FILE = "results.csv"
+RESULTS_FILE = hw.data_path("results.csv")
 
 DISCHARGES = ("DISCHARGE1", "DISCHARGE2")
 SHORT = {"DISCHARGE1": "DIS1", "REST1": "RST1", "CHARGE": "CHRG", "REST2": "RST2",
@@ -281,7 +282,7 @@ def run(bus, args):
                 "calibrated": "yes" if ch in getattr(bus, "cal", {}) else "no",
                 "gauge_fw": f"0x{fws[ch]:04X}" if ch in fws else "", "T_max_C": None}
            for ch in CHANNELS}
-    logf = open(logname, "w", newline="")
+    logf = open(hw.data_path(logname), "w", newline="")
     log = csv.writer(logf)
     log.writerow(["time", "elapsed_s", "ch", "state", "load", "U_mV", "I_mA", "T_C", "SoC_%",
                   "RemCap_mAh", "R_mOhm", "cal"])

@@ -225,7 +225,8 @@ Log names contain the serial number, for example `cycling_00A59BFD_20261108_1254
 | `cycling_<serial>_<date>.csv` | Every reading of every cell: state, load, U, I, T, SoC, R. |
 | `transport_<serial>_<date>.csv` | Progress of `transport.py`, same columns. |
 | `monitor_<serial>_<date>.csv` | Log of `monitor.py --log`. |
-| `results.csv` | Summary results of the tests. |
+| `data/results.csv` | Summary results of the tests. |
+| `data/` | Measurement outputs: `cycling_*.csv`, `transport_*.csv`, `monitor_*.csv`, `rint_*.csv` logs, `results.csv`, `rint_results.csv`. Copy them from the measuring PC into `data/`. |
 | `placement.csv` | Which cell sat in which cycler slot in each run (cycler 02 slots 3..0, cycler FD slots 3..0). |
 | `r_offsets.csv` | Channel offsets of R_dc [mΩ] written by `channel_offsets.py` (corrected R = R − offset). |
 | `calibration.csv` | Calibration per cycler and channel (configuration, kept in git). |

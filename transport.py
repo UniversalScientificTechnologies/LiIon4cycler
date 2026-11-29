@@ -14,7 +14,7 @@ At the end chargers and loads are OFF.  NOTE: the chargers stay OFF only while t
 USB-powered (the /CE pull-down enables them otherwise) - disconnect the cells or the charger
 supply before unplugging USB.
 
-Log: transport_SERIAL_YYYYmmdd_HHMMSS.csv (same columns as cycling_*.csv, works with plotlog.py).
+Log: data/transport_SERIAL_YYYYmmdd_HHMMSS.csv (same columns as cycling_*.csv, works with plotlog.py).
 
 Usage:
   ./transport.py                 target 3500 mV, tolerance 20 mV, rest 5 min
@@ -66,7 +66,7 @@ def main():
     last = {}
 
     logname = datetime.now().strftime(f"transport_{serial}_%Y%m%d_%H%M%S.csv")
-    logf = open(logname, "w", newline="")
+    logf = open(hw.data_path(logname), "w", newline="")
     log = csv.writer(logf)
     log.writerow(["time", "elapsed_s", "ch", "state", "load", "U_mV", "I_mA", "T_C", "SoC_%",
                   "RemCap_mAh", "R_mOhm", "cal"])

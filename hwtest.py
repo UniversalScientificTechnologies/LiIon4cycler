@@ -61,6 +61,15 @@ class i2c_rdwr_ioctl_data(ctypes.Structure):
 _selected = os.environ.get("CYCLER") or None
 _lock = None
 
+# Measurement outputs (logs, results.csv, rint_results.csv) go to data/ next to the scripts.
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+
+def data_path(name):
+    """Path of an output file in DATA_DIR (created if missing)."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    return os.path.join(DATA_DIR, name)
+
 
 def list_cp2112():
     """All connected CP2112: list of {"serial", "i2c": /dev/i2c-N, "hidraw": /dev/hidrawN}."""

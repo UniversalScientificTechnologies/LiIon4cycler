@@ -19,7 +19,7 @@ rest voltage of 3.4-4.0 V (warning outside), where R is nearly constant.
 Typical use: screening of a batch, re-measuring a cell on another channel, checking a contact
 (take the cell out and in again and repeat), or a reference cell moved through all channels.
 
-Output:
+Output (in data/):
   rint_results.csv   one line per cell and test (appended): time, cycler, channel (02.3 ...), cell,
                      OCV, R median/min/max/std, number of pulses, load current, the single R values
   rint_SERIAL_YYYYmmdd_HHMMSS.csv   every readout of the test (log)
@@ -50,7 +50,7 @@ OFF_MIN_S = 1.5         # shorter: the 1 s gauge values would still include the 
 MIN_DI_MA = 100         # current step needed for a valid pulse
 NO_CELL_MV = 2000       # OCV below: no cell in the slot
 OCV_RANGE_MV = (3400, 4000)     # R nearly constant here; outside a warning
-RESULTS_FILE = "rint_results.csv"
+RESULTS_FILE = hw.data_path("rint_results.csv")
 RESULT_COLUMNS = ["time", "cycler", "ch", "position", "cell_id", "OCV_mV", "T_C", "R_mOhm", "R_min_mOhm",
                   "R_max_mOhm", "R_std_mOhm", "n", "I_load_mA", "U_load_mV", "settle_s", "off_s", "on_s",
                   "calibrated", "R_values_mOhm", "note"]
@@ -73,7 +73,7 @@ def run(bus, args):
     loads = Loads(bus)                          # all loads OFF
     stamp = datetime.now()
     logname = stamp.strftime(f"rint_{args.serial}_%Y%m%d_%H%M%S.csv")
-    logf = open(logname, "w", newline="")
+    logf = open(hw.data_path(logname), "w", newline="")
     log = csv.writer(logf)
     log.writerow(["time", "elapsed_s", "ch", "phase", "load", "U_mV", "I_mA", "T_C", "R_mOhm", "cal"])
     t0 = time.time()

@@ -5,7 +5,7 @@ The file is followed like `tail -f`: every --interval seconds only newly appende
 lines are read and the new points are added to the graph.
 
 Usage:
-  ./plotlog.py                     newest cycling_/monitor_/transport_*.csv in the current directory
+  ./plotlog.py                     newest cycling_/monitor_/transport_/rint_*.csv in data/
   ./plotlog.py cycling_X.csv       given file
   ./plotlog.py -i 5 --last 3       refresh every 5 s, show only the last 3 hours
 """
@@ -15,6 +15,8 @@ import glob
 import os
 import sys
 from datetime import datetime, timedelta
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
@@ -57,7 +59,8 @@ class LogFollower:
 
 
 def newest_log():
-    files = glob.glob("cycling_*.csv") + glob.glob("monitor_*.csv") + glob.glob("transport_*.csv")
+    files = [f for d in (DATA_DIR, ".") for p in ("cycling", "monitor", "transport", "rint")
+             for f in glob.glob(os.path.join(d, f"{p}_*_*_*.csv"))]
     return max(files, key=os.path.getmtime) if files else None
 
 
