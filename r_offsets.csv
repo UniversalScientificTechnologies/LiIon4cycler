@@ -1,0 +1,14 @@
+# Channel offsets of R_dc from the mean of the 8 channels [mOhm]; corrected R = R - offset.
+# swap: fit R = cell + channel + run over 55 measurements of cells measured on several channels (residual sd 6.0 mOhm).
+# R = median of the pulses at 3-4 V under load.
+# fc: channel mean - mean of channel means over the batch FC* (40 cells).
+# Written by channel_offsets.py 2026-11-28 16:56.
+channel,swap,swap_se,swap_n,fc,fc_se,fc_n
+02.3,-4.7,5.2,3,23.1,9.7,5
+02.2,22.0,3.2,7,26.3,2.8,5
+02.1,-5.2,3.5,7,-1.5,3.0,5
+02.0,-9.7,3.3,7,-8.3,0.7,5
+FD.3,6.8,3.3,7,5.7,5.0,5
+FD.2,-1.1,3.3,7,-3.8,4.3,5
+FD.1,5.4,3.7,6,-6.2,3.6,5
+FD.0,-13.6,3.2,7,-35.4,0.5,5

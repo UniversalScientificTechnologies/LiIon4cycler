@@ -130,7 +130,12 @@ Details and findings from bring-up are in [POZNATKY.md](POZNATKY.md) (Czech). Op
 | `monitor.py` | Reads the raw gauge values (no calibration), with chargers and loads off. Optional CSV log. |
 | `cycling.py` | Cell test: discharge → charge → discharge → charge to 3.5 V. Writes capacity and DC resistance to `results.csv`. |
 | `transport.py` | Charges or discharges the cells to the 3.5 V open-circuit transport voltage. |
+| `rint.py` | Quick DC internal resistance test of the 4 cells of one cycler (~35 s): load ON 10 s, then 4 × (3 s OFF + 3 s ON), R = median. Results appended to `rint_results.csv`, log `rint_SERIAL_*.csv`. `./rint.py --cells FC01,FC02,FC03,FC04`. Comparable only with other `rint.py` results (shorter load than `cycling.py`); measure at rest voltage 3.4–4.0 V. |
 | `plotlog.py` | Live plot of voltage, current and resistance from a running log. |
+| `report.py` | PDF test report of every cell of a run (`reports/protocols/<cell_id>_<date>.pdf`): capacity, charge and discharge details, charge and discharge graphs. Default is the newest run; give logs or `--cells` for others. Cells come from `cell_id` in `results.csv` or, where it is empty, from `placement.csv` (cells per run, as written on the bench). |
+| `compare.py` | Comparison of several cells (`reports/comparison/<name>/`): interactive `index.html` (cells on/off, zoom, capacity statistics and table), charge, discharge, resistance and capacity graphs as SVG, `cells.csv`. Example: `./compare.py --cells 'FC*'`. |
+| `table.py` | Values for the cell table "Capacity and DC resistance" (`reports/table/<name>.csv`): date, cycler.slot, charge and discharge capacity, DC resistance = median R over the pulses at 3–4 V under load (`--volts`), the same corrected by the channel offsets of `r_offsets.csv` and by the contact (fit R = C + k·f(DoD), constant contact assumed), its uncertainty, std of R at 40–60 %, median R over the pulses in the middle of the capacity discharge (`--window`, default 40–60 % of the discharged capacity), each computed from the log samples (U1/I1 = last sample under load, U0/I0 = last sample with the load OFF), and U0/U1/current of the pulse nearest that median. Every pulse is in `<name>_pulses.csv`; graphs `<name>_dc` (DC resistance per cell and channel, measured and corrected) and `<name>_curves` (R of every pulse vs voltage). The charge starts after the initial discharge to only 3.5 V, so charge/discharge is not a coulombic efficiency. Same selection as `report.py` (`--cells 'FC*'`). |
+| `channel_offsets.py` | Channel offsets of the DC resistance into `r_offsets.csv`: `swap` from the earlier runs with the same cells on several channels, `fc` from the FC batch (channel mean − mean of all channels). `table.py` subtracts them in the columns *DC resistance corr. FC* and *corr. swap*. Run again after new data or a hardware change. |
 
 Every script has `--help`. Only one script can use a cycler at a time; a second one refuses to start.
 
@@ -221,4 +226,6 @@ Log names contain the serial number, for example `cycling_00A59BFD_20261108_1254
 | `transport_<serial>_<date>.csv` | Progress of `transport.py`, same columns. |
 | `monitor_<serial>_<date>.csv` | Log of `monitor.py --log`. |
 | `results.csv` | Summary results of the tests. |
+| `placement.csv` | Which cell sat in which cycler slot in each run (cycler 02 slots 3..0, cycler FD slots 3..0). |
+| `r_offsets.csv` | Channel offsets of R_dc [mΩ] written by `channel_offsets.py` (corrected R = R − offset). |
 | `calibration.csv` | Calibration per cycler and channel (configuration, kept in git). |

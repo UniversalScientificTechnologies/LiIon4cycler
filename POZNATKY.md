@@ -158,6 +158,96 @@ Tři po sobě jdoucí běhy na obou cyklerech: 13. 11. (A), 14. 11. (B) a 15. 11
   - Celý běh se ale posouvá společně: A proti C o 22 mAh (00A59BFD, běh A začínal z jiného stavu) a o 9 mAh (00AC4D02). Absolutní kapacita je tedy mezi běhy opakovatelná na ≈ 0,3–0,6 %.
 - **R_dc u 00A59BFD kolísá po znovuvložení článku o ±10 mΩ** i při stejném osazení (ch0 96 → 83 mΩ, ch3 120 → 109 mΩ mezi A a C). U 00AC4D02 je to ≈ 3 mΩ. Kontakty v 00A59BFD tedy nejsou stabilní, a to se kompenzovat nedá.
 
+## Rozmístění článků v bězích
+
+Testy běží bez `--cells`, sloupec `cell_id` v `results.csv` je prázdný. Rozmístění článků je proto v souboru [placement.csv](placement.csv), jeden řádek na běh. Odtud ho berou `report.py` a `compare.py`. Doplnění přímo do `results.csv` se neosvědčilo: soubor se přepisuje kopií z měřicího PC (23. 11. 2026 tak zmizelo). Zdrojem jsou záznamy obsluhy, ověřené z dat tam, kde to šlo.
+
+Zápis je osmice v pořadí, v jakém cyklery stojí na stole: cycler 02 (00AC4D02) sloty 3, 2, 1, 0 | cycler FD (00A59BFD) sloty 3, 2, 1, 0. Slot = kanál chN.
+
+| Běh | Start (čas v logu) | 02: s3 s2 s1 s0 \| FD: s3 s2 s1 s0 | Ověření |
+|---|---|---|---|
+| předběh FD | 9. 11. 16:46 | — \| ? ? ? ? | nezjištěno, `cell_id` prázdné |
+| předběh FD | 10. 11. 16:13 | — \| C4 C3 C2 C1 | ch1 podle navazujícího napětí, zbytek podle kapacit a otisku |
+| předběh 02 | 11. 11. 23:07 | C4 C3 C2 C1 \| — | navazující napětí, bez kalibrace |
+| Run 1 | 13. 11. 16:02 | C4 C3 C2 C1 \| FD3 FD2 FD1 FD0 | 02 z dat |
+| Run 2 | 14. 11. 13:55 | C3 C4 C1 C2 \| FD2 FD3 FD0 FD1 | 02 z dat |
+| Run 3 | 15. 11. 18:02 | C4 C3 C2 C1 \| FD3 FD2 FD1 FD0 | 02 z dat |
+| Run 4 | 16. 11. 18:04 | C2 C1 C4 C3 \| FD1 FD0 FD3 FD2 | 02 z dat, FD jen podle obsluhy |
+| Run 5 | 18. 11. 12:39 | 41 42 43 44 \| FD0 FD1 FD2 FD3 | 41–44 vloženy 18. 11. ≈ 13:00 SEČ |
+| Run 6 | 19. 11. 13:41 | FD0 FD1 FD2 FD3 \| 41 42 43 44 | sady přesunuté slot na slot |
+| FC 1 | 20. 11. 15:48 | FC01 FC02 FC03 FC04 \| FC05 FC06 FC07 FC08 | záznam obsluhy |
+| FC 2 | 21. 11. 16:26 | FC09 FC10 FC11 FC12 \| FC13 FC14 FC15 FC16 | záznam obsluhy |
+| FC 3 | 22. 11. 16:30 | FC17 FC18 FC19 FC20 \| FC21 FC22 FC23 FC24 | záznam obsluhy (zapsáno jako 17–24) |
+| FC 4 | 23. 11. 16:34 | FC25 FC26 FC27 FC28 \| FC29 FC30 FC31 FC32 | záznam obsluhy (zapsáno jako 25–32) |
+| FC 5 | 24. 11. 14:35 | FC33 FC34 FC35 FC36 \| FC37 FC38 FC39 FC40 | záznam obsluhy (zapsáno jako 33–40, čas 14:30 UT) |
+
+- Sady: C1–C4 jsou nejstarší články, FD0–FD3 sada z cycleru FD a 41–44 nejnovější články.
+- Krátké přerušené pokusy 18. 11. (12:33 a 12:40) mají stejné rozmístění jako Run 5.
+- **Časy v logech a v `results.csv` jsou o 1 h za SEČ.** Počítač u cycleru zřejmě běží v UTC.
+- **Ověření z dat.** Články C1–C4 se liší kapacitou až o 190 mAh (C4 ≈ 3230, C1 ≈ 3290, C2 a C3 ≈ 3410 mAh) a jejich křivky napětí při vybíjení o 6–13 mV, takže je jde sledovat i přes prohození. Články FD0–FD3 a 41–44 se liší jen o ≈ 1 mV a ≈ 10–20 mAh, tedy méně než kanály. Jejich rozmístění z dat určit nejde, data jen potvrzují, která sada byla ve kterém cycleru.
+- V Runu 4 se na 02 (a podle obsluhy i na FD) prohazovalo křížem mezi dvojicemi kanálů. Z tohoto běhu se dá určit i rozdíl mezi dvojicemi (0,1) a (2,3), který samotné prohození v Runu 2 neurčí.
+
+## Srovnání kanálů obou cyklerů
+
+Vyhodnoceno 20. 11. 2026 z Runů 1–6 (48 řádků `results.csv`: stav OK, s kalibrací, vybíjení do 2,5 V) s rozmístěním článků podle předchozí sekce. Tato sekce nahrazuje odhady z testu prohozením článků výše, který uměl určit jen rozdíly uvnitř dvojic kanálů.
+
+**Metoda.** Každá veličina je proložená modelem *naměřeno = článek + kanál + běh*. Vliv běhu je zvlášť pro každý cycler, protože běhy začínaly z různých stavů (Run 1 na FD). Posun mezi cyklery dává Run 6. V něm se obě sady přesunuly slot na slot (41–44 z 02 na FD, FD0–FD3 z FD na 02), takže rozdíl FD − 02 pro slot k je polovina rozdílu změn obou sad mezi Runy 5 a 6. Vliv dne se tím odečte.
+
+**Odchylka kanálu od průměru všech 8 kanálů** (± směrodatná chyba uvnitř cycleru):
+
+| Veličina | 02 s3 | 02 s2 | 02 s1 | 02 s0 | FD s3 | FD s2 | FD s1 | FD s0 |
+|---|---|---|---|---|---|---|---|---|
+| kapacita (zisk proudu) [%] | +0,17 | −0,02 | −0,19 | −0,12 | +0,05 | +0,07 | **+0,29** | **−0,25** |
+| energie [%] | +0,15 | **−0,28** | −0,16 | −0,09 | +0,04 | +0,16 | +0,26 | −0,08 |
+| napětí naprázdno po nabití [mV] | +2,3 | **−3,8** | −0,6 | −1,9 | +1,4 | +0,5 | +1,9 | +0,3 |
+| DC odpor [mΩ] | +1 | **+27** | 0 | −4 | +2 | −6 | 0 | **−20** |
+
+- Směrodatné chyby uvnitř cycleru: kapacita 0,02–0,04 %, energie 0,04–0,07 %, napětí 0,15–0,25 mV, odpor 2,5–4 mΩ.
+- **Posun mezi cyklery (FD − 02)** podle Runu 6. V závorce je rozsah odhadů ze čtyř slotů, které se dobře shodují:
+  - kapacita +0,08 % (0,00 až +0,14),
+  - energie +0,19 % (+0,05 až +0,30),
+  - napětí +2,0 mV (+1,7 až +2,4),
+  - odpor −12 mΩ (−5 až −18, nejméně přesné).
+- **Šum.** Opakované měření stejného článku se v surových datech liší se směrodatnou odchylkou 0,27 % kapacity. Po odečtení vlivu kanálu a běhu zbude 0,04 % (≈ 1,5 mAh), což je vlastní šum měření kapacity.
+
+**Závěry:**
+- **Proud.** Všech 8 kanálů měří proud stejně v rozmezí ±0,3 %. Takový rozptyl odpovídá jednobodové kalibraci s rozlišením 1 mA (±0,3 % na kanál).
+  - Největší rozdíl je mezi FD s1 a FD s0 (0,54 %). Souhlasí s 0,56 % z testu prohozením.
+  - Cyklery se v průměru liší jen o 0,08 %.
+- **Napětí.** Kanály se shodují na −3,8 až +2,3 mV, tedy ≤ 0,1 % při 4,18 V.
+  - FD měří v průměru o 2 mV víc než 02.
+  - Nejvíc vybočuje 02 s2 (−3,8 mV). Kalibrace byla jednobodová při 3,1–3,6 V, takže u 4,2 V se může projevit chyba zisku.
+- **Odpor.**
+  - 02 s2 má o ≈ 27 mΩ větší sériový odpor než ostatní kanály. To snižuje i naměřenou energii (−0,28 %). Je to kanál, u kterého je výše doporučeno zkontrolovat pojistku.
+  - FD s0 má naopak o ≈ 20 mΩ méně.
+  - Ostatní kanály jsou v rozmezí ±6 mΩ. Rozptyl mezi běhy (≈ 6 mΩ) je dán kontakty.
+- **Původní deska 02 ch3** (polymerová pojistka, do 15. 11.) vychází na −0,5 % kapacity, −1,4 % energie, −6 mV a +105 mΩ. Výměna desky to odstranila.
+- **Absolutní správnost se z těchto dat určit nedá.** Data ukazují jen vzájemnou shodu kanálů. Absolutní měřítko dávají jednobodové kalibrace proti DM3058. Nejlepší odhad skutečné hodnoty je průměr 8 kanálů, protože průměrováním osmi nezávislých kalibrací klesne nejistota zhruba na 0,1 %.
+- **Omezení.** Rozdíly mezi dvojicemi kanálů (s0, s1) a (s2, s3) na FD se opírají o rozmístění ve FD v Runu 4, které je známé jen od obsluhy. Rozdíly uvnitř dvojic a posun mezi cyklery na něm nezávisí.
+
+## Korekce DC odporu na kanál (28. 11. 2026)
+
+Odpor běhu je medián pulzů s napětím pod zátěží 3–4 V (`--volts`, stejně v `table.py`). `channel_offsets.py` počítá posun odporu každého kanálu proti průměru 8 kanálů do `r_offsets.csv` a `table.py` ho odečítá ve dvou samostatných sloupcích:
+
+| Kanál | 02.3 | 02.2 | 02.1 | 02.0 | FD.3 | FD.2 | FD.1 | FD.0 |
+|---|---|---|---|---|---|---|---|---|
+| swap: Runy 1–6, stejné články na více kanálech [mΩ] | −4,7 | +21,9 | −5,0 | −9,7 | +6,7 | −1,1 | +5,4 | −13,5 |
+| fc: sada FC01–FC40, průměr pozice − průměr [mΩ] | +23,5 | +26,4 | −1,5 | −8,4 | +5,5 | −3,9 | −6,2 | −35,4 |
+
+- Nejistota je 3–5 mΩ u swap, u fc 0,5 mΩ (FD.0, 02.0) až 10 mΩ (02.3).
+- **02.3, FD.0 a FD.1 se mezi 19. 11. a 20. 11. posunuly o 12–28 mΩ.** Korekce swap proto u nich už neplatí. Rozptyl R článků FC: bez korekce 20,7 mΩ, s korekcí swap 16,6 mΩ, s korekcí fc 9,4 mΩ.
+- Na stabilních kanálech (02.0, FD.0) se 5 různých článků FC liší jen o 1–1,6 mΩ. Zbylý rozptyl po korekci je tedy hlavně nestabilita kontaktu při vložení článku (02.3 ±22, FD.3 ±11, FD.2 ±10 mΩ) a ta se korigovat nedá.
+- Korekce srovná kanály mezi sebou, společný odpor přípravku (kontakty, vodiče, bočník) v hodnotě zůstává.
+- Korekce fc předpokládá, že články byly na kanály rozdělené náhodně, a z odporu sady počítá i její posuny. Pro novou sadu je lepší referenční měření: několik článků projde všemi 8 kanály.
+
+## Korekce kontaktu z nárůstu odporu (29. 11. 2026)
+
+- Předpoklad: odpor kontaktu je během jednoho měření konstantní, kdežto odpor článku roste s vybitím. Každý pulz se proloží jako R = C + k·f(DoD). f je společný tvar nárůstu (medián všech článků, 0 při 30–60 %, 1 při 85–95 % vybité kapacity), C je konstantní část (kontakt + stálá část článku), k nárůst článku.
+- **k na kontaktu nezávisí.** Průměr k je na všech kanálech 9,6–11,2 mΩ (02.3 a FD.3 vybočují) a stejný článek na různých kanálech dává stejné k (např. 44: 10,7 na 02.0 a 10,0 na FD.0).
+- **Jako náhrada DC odporu je k zatím příliš zašuměné.** Na stabilních kanálech se k liší o ±11 %, kdežto odpor korigovaný na slot (korekce FC) jen o 1–2 %. Korigovaný odpor = k × (medián H / medián k) proto šum zesílí asi 10×. V ±15 % je 29 ze 40 článků.
+- Předpoklad neplatí, když se kontakt během vybíjení mění: FC01 (+153 %), FC25 (−83 %) a FC05, FC37 na FD.3 (+46 %).
+- Zlepšit by šlo hustšími pulzy na konci vybíjení (např. každou minutu pod 3,4 V) a větším proudem pulzu (větší ΔU při rozlišení 1 mV).
+
 ## Otevřené body
 
 Otevřené úkoly jsou v [TODO.md](TODO.md).
